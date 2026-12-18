@@ -1,0 +1,261 @@
+{
+  "feature": "FEAT-001 Demo To-Do List Tracker",
+  "clock": {
+    "localTestDay": "2025-04-10",
+    "nextLocalDay": "2025-04-11"
+  },
+  "publicCredentials": {
+    "email": "demo@tasks.example",
+    "password": "demo-tasks"
+  },
+  "invalidInputs": {
+    "signIn": {
+      "email": "wrong-user@example.test",
+      "password": "not-the-demo-password"
+    },
+    "blankTitle": "   ",
+    "invalidDueDate": "2025-02-30",
+    "mixedCaseTitleSearch": "ALpHa",
+    "descriptionOnlySearch": "inside-description-only",
+    "noMatchSearch": "no matching errands"
+  },
+  "faultCases": {
+    "unavailableRead": "Saved tasks cannot be read because browser storage is unavailable.",
+    "invalidReadDocument": "Saved tasks contain unreadable JSON.",
+    "rejectedWrite": "Browser storage rejects the next task save.",
+    "restoreStorage": "Browser storage is available again with the last committed task list."
+  },
+  "emptyStates": {
+    "absentTaskDocument": null,
+    "storedEmptyTaskDocument": []
+  },
+  "tasks": [
+    {
+      "id": "task-sample-review-supply-order",
+      "title": "Review supply order",
+      "description": "Compare the sample stock list with the draft order.",
+      "due": "2025-04-08",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "task-sample-update-shop-checklist",
+      "title": "Update shop checklist",
+      "description": "Add a reminder to check the display before opening.",
+      "due": "2025-04-10",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "task-sample-organize-receipts",
+      "title": "Organize sample receipts",
+      "description": "Group the demo receipts by week.",
+      "due": "2025-04-07",
+      "priority": "Low",
+      "status": "Completed"
+    },
+    {
+      "id": "task-sample-draft-shelf-labels",
+      "title": "Draft shelf labels",
+      "description": "Write short labels for the sample products.",
+      "due": "",
+      "priority": "Low",
+      "status": "Pending"
+    },
+    {
+      "id": "task-session-plan-counter",
+      "title": "Plan counter reset",
+      "description": "Choose the tasks that should remain visible after sign in.",
+      "due": "2025-04-12",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "task-persist-pack-order",
+      "title": "Pack customer order",
+      "description": "Confirm the wrapped parcel matches the receipt.",
+      "due": "2025-04-10",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "task-persist-call-vendor",
+      "title": "Call vendor about invoice",
+      "description": "Ask when the corrected invoice will arrive.",
+      "due": "",
+      "priority": "Medium",
+      "status": "Completed"
+    },
+    {
+      "id": "task-form-title-only",
+      "title": "Sweep entryway",
+      "description": "",
+      "due": "",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "task-form-editable-plan",
+      "title": "Prepare weekend plan",
+      "description": "List displays and staffing needs.",
+      "due": "2025-04-13",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "task-delete-selected",
+      "title": "Archive spring flyer",
+      "description": "Remove the expired flyer from the counter folder.",
+      "due": "2025-04-09",
+      "priority": "Low",
+      "status": "Pending"
+    },
+    {
+      "id": "task-delete-kept",
+      "title": "Restock display cards",
+      "description": "Keep this task after deleting the flyer.",
+      "due": "2025-04-11",
+      "priority": "Medium",
+      "status": "Completed"
+    },
+    {
+      "id": "task-details-overdue",
+      "title": "File yesterday report",
+      "description": "Include the register total and closing notes.",
+      "due": "2025-04-09",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "task-details-completed",
+      "title": "Clean sample basket",
+      "description": "Wash and dry the basket before storing.",
+      "due": "2025-04-10",
+      "priority": "Low",
+      "status": "Completed"
+    },
+    {
+      "id": "task-filter-alpha-pending",
+      "title": "Alpha receipt review",
+      "description": "Check totals before filing the receipt.",
+      "due": "2025-04-12",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "task-filter-alpha-completed",
+      "title": "ALPHA window display",
+      "description": "Finished arranging the featured shelf.",
+      "due": "2025-04-08",
+      "priority": "High",
+      "status": "Completed"
+    },
+    {
+      "id": "task-filter-description-only",
+      "title": "Monthly supply review",
+      "description": "This note contains inside-description-only text for search exclusion.",
+      "due": "",
+      "priority": "Low",
+      "status": "Pending"
+    },
+    {
+      "id": "task-filter-beta-pending",
+      "title": "Beta register audit",
+      "description": "Compare drawer totals with the printed summary.",
+      "due": "2025-04-10",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "task-summary-pending-yesterday",
+      "title": "Summary pending yesterday",
+      "description": "Controlled summary task due before the local test day.",
+      "due": "2025-04-09",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "task-summary-pending-today",
+      "title": "Summary pending today",
+      "description": "Controlled summary task due on the local test day.",
+      "due": "2025-04-10",
+      "priority": "Medium",
+      "status": "Pending"
+    },
+    {
+      "id": "task-summary-pending-undated",
+      "title": "Summary pending undated",
+      "description": "Controlled summary task without a due date.",
+      "due": "",
+      "priority": "Low",
+      "status": "Pending"
+    },
+    {
+      "id": "task-summary-completed-yesterday",
+      "title": "Summary completed yesterday",
+      "description": "Controlled completed task due before the local test day.",
+      "due": "2025-04-09",
+      "priority": "Medium",
+      "status": "Completed"
+    },
+    {
+      "id": "task-storage-committed",
+      "title": "Confirm storage recovery",
+      "description": "This committed task should survive storage errors.",
+      "due": "2025-04-12",
+      "priority": "High",
+      "status": "Pending"
+    },
+    {
+      "id": "task-storage-completed",
+      "title": "Publish saved schedule",
+      "description": "Completed before the storage fault begins.",
+      "due": "2025-04-09",
+      "priority": "Medium",
+      "status": "Completed"
+    }
+  ],
+  "scenarios": {
+    "FAC-001": [],
+    "FAC-002": [
+      "task-session-plan-counter"
+    ],
+    "FAC-003": [
+      "task-sample-review-supply-order",
+      "task-sample-update-shop-checklist",
+      "task-sample-organize-receipts",
+      "task-sample-draft-shelf-labels",
+      "task-persist-pack-order",
+      "task-persist-call-vendor"
+    ],
+    "FAC-004": [
+      "task-form-title-only",
+      "task-form-editable-plan"
+    ],
+    "FAC-005": [
+      "task-delete-selected",
+      "task-delete-kept"
+    ],
+    "FAC-006": [
+      "task-details-overdue",
+      "task-details-completed"
+    ],
+    "FAC-007": [
+      "task-filter-alpha-pending",
+      "task-filter-alpha-completed",
+      "task-filter-description-only",
+      "task-filter-beta-pending"
+    ],
+    "FAC-008": [
+      "task-summary-pending-yesterday",
+      "task-summary-pending-today",
+      "task-summary-pending-undated",
+      "task-summary-completed-yesterday"
+    ],
+    "FAC-009": [
+      "task-storage-committed",
+      "task-storage-completed"
+    ],
+    "FAC-010": []
+  }
+}
