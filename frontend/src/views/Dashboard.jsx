@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import DeleteDialog from '../components/DeleteDialog.jsx';
 import TaskBoard from '../components/TaskBoard.jsx';
+import TaskDialog from '../components/TaskDialog.jsx';
 import TaskSummary from '../components/TaskSummary.jsx';
 import { getTodayLocalDate } from '../domain/localDay.js';
-import { toggleTaskStatus } from '../domain/tasks.js';
+import {
+  createTask,
+  deleteTask,
+  editTask,
+  toggleTaskStatus,
+} from '../domain/tasks.js';
 import '../styles/dashboard.css';
+import '../styles/dialogs.css';
 
 const storageFailureMessage = (
   'Task changes were not saved. Search and filters are still available; refresh or reopen the dashboard after site storage is working.'
@@ -15,14 +23,17 @@ export default function Dashboard({
   onAddTask = () => {},
   onCommit,
   onDeleteTask = () => {},
+  onDialogStateChange = () => {},
   onEditTask = () => {},
   tasks,
 }) {
   const [today, setToday] = useState(() => getTodayLocalDate());
   const [mutationBlocked, setMutationBlocked] = useState(false);
   const [localNotice, setLocalNotice] = useState(null);
+  const [activeDialog, setActiveDialog] = useState(null);
   const addButtonRef = useRef(null);
   const filterRef = useRef(null);
+  const restoreFocusRef = useRef(null);
 
   useEffect(() => {
     const refreshToday = () => {
@@ -50,6 +61,31 @@ export default function Dashboard({
     };
   }, []);
 
+  useEffect(() => {
+    onDialogStateChange(activeDialog !== null);
+
+    return () => {
+      onDialogStateChange(false);
+    };
+  }, [activeDialog, onDialogStateChange]);
+
+  const openDialog = (dialog) => {
+    restoreFocusRef.current = document.activeElement;
+    setActiveDialog(dialog);
+  };
+
+  const closeDialog = () => {
+    setActiveDialog(null);
+    globalThis.setTimeout(() => {
+      restoreFocusRef.current?.focus?.();
+      restoreFocusRef.current = null;
+    }, 0);
+  };
+
+  const getCommitFailureMessage = () => (
+    'Task changes were not saved. Check that site storage is available, then try again.'
+  );
+
   const handleAddTask = () => {
     if (mutationBlocked) {
       setLocalNotice({
@@ -60,14 +96,147 @@ export default function Dashboard({
     }
 
     onAddTask();
+    openDialog({
+      type: 'add',
+      taskId: null,
+    });
   };
 
   const handleEditTask = (taskId) => {
+    if (mutationBlocked) {
+      setLocalNotice({
+        tone: 'warning',
+        message: storageFailureMessage,
+      });
+      return;
+    }
+
     onEditTask(taskId);
+    openDialog({
+      type: 'edit',
+      taskId,
+    });
   };
 
   const handleDeleteTask = (taskId) => {
+    if (mutationBlocked) {
+      setLocalNotice({
+        tone: 'warning',
+        message: storageFailureMessage,
+      });
+      return;
+    }
+
     onDeleteTask(taskId);
+    openDialog({
+      type: 'delete',
+      taskId,
+    });
+  };
+
+  const mapTaskErrorToField = (error) => {
+    if (error.code === 'blank-title') {
+      return 'title';
+    }
+
+    if (error.code === 'invalid-due') {
+      return 'due';
+    }
+
+    return null;
+  };
+
+  const commitTaskDialog = (input) => {
+    const result = activeDialog?.type === 'edit'
+      ? editTask(tasks, activeDialog.taskId, input)
+      : createTask(tasks, input);
+
+    if (!result.ok) {
+      return {
+        ok: false,
+        field: mapTaskErrorToField(result.error),
+        message: result.error.message,
+      };
+    }
+
+    const committed = onCommit(result.tasks);
+    if (!committed.ok) {
+      setMutationBlocked(true);
+      return {
+        ok: false,
+        blocked: true,
+        field: null,
+        message: getCommitFailureMessage(),
+      };
+    }
+
+    const action = activeDialog?.type === 'edit' ? 'updated' : 'added';
+    setLocalNotice({
+      tone: 'success',
+      message: `${result.task.title} ${action}.`,
+    });
+    setActiveDialog(null);
+    globalThis.setTimeout(() => {
+      addButtonRef.current?.focus();
+    }, 0);
+
+    return {
+      ok: true,
+    };
+  };
+
+  const focusAfterDelete = (taskId) => {
+    const deletedIndex = tasks.findIndex((task) => task.id === taskId);
+    const neighboringTask = tasks[deletedIndex + 1] ?? tasks[deletedIndex - 1] ?? null;
+
+    globalThis.setTimeout(() => {
+      if (neighboringTask !== null) {
+        const action = document.querySelector(
+          `[data-task-id="${neighboringTask.id}"] [data-task-action="delete"]`,
+        );
+        action?.focus();
+        return;
+      }
+
+      filterRef.current?.focus();
+      if (document.activeElement !== filterRef.current) {
+        addButtonRef.current?.focus();
+      }
+    }, 0);
+  };
+
+  const commitDeleteDialog = () => {
+    const taskId = activeDialog?.taskId;
+    const result = deleteTask(tasks, taskId);
+
+    if (!result.ok) {
+      return {
+        ok: false,
+        message: result.error.message,
+      };
+    }
+
+    const task = tasks.find((candidate) => candidate.id === taskId);
+    const committed = onCommit(result.tasks);
+    if (!committed.ok) {
+      setMutationBlocked(true);
+      return {
+        ok: false,
+        blocked: true,
+        message: getCommitFailureMessage(),
+      };
+    }
+
+    setLocalNotice({
+      tone: 'success',
+      message: `${task.title} deleted.`,
+    });
+    setActiveDialog(null);
+    focusAfterDelete(taskId);
+
+    return {
+      ok: true,
+    };
   };
 
   const handleToggleTask = (taskId, focusTarget) => {
@@ -112,6 +281,13 @@ export default function Dashboard({
 
   const activeNotice = localNotice ?? notice;
 
+  const editingTask = activeDialog?.type === 'edit'
+    ? tasks.find((task) => task.id === activeDialog.taskId) ?? null
+    : null;
+  const deletingTask = activeDialog?.type === 'delete'
+    ? tasks.find((task) => task.id === activeDialog.taskId) ?? null
+    : null;
+
   return (
     <section className="dashboard-page" aria-labelledby="dashboard-title">
       <div className="dashboard-heading">
@@ -153,6 +329,24 @@ export default function Dashboard({
         tasks={tasks}
         today={today}
       />
+      {activeDialog?.type === 'add' ? (
+        <TaskDialog mode="add" onCancel={closeDialog} onSubmit={commitTaskDialog} />
+      ) : null}
+      {editingTask === null ? null : (
+        <TaskDialog
+          mode="edit"
+          onCancel={closeDialog}
+          onSubmit={commitTaskDialog}
+          task={editingTask}
+        />
+      )}
+      {deletingTask === null ? null : (
+        <DeleteDialog
+          onCancel={closeDialog}
+          onConfirm={commitDeleteDialog}
+          task={deletingTask}
+        />
+      )}
     </section>
   );
 }

@@ -1,0 +1,156 @@
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(18, 13, 31, 0.56);
+}
+
+.modal-panel {
+  display: grid;
+  width: min(100%, 480px);
+  max-height: calc(100vh - 32px);
+  gap: 16px;
+  overflow: auto;
+  padding: 22px;
+  color: #241a3e;
+  border: 1px solid rgba(76, 50, 118, 0.22);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 24px 80px rgba(28, 15, 50, 0.28);
+}
+
+.dialog-heading {
+  display: grid;
+  gap: 8px;
+}
+
+.dialog-heading h2,
+.dialog-heading p,
+.field-group p {
+  margin: 0;
+}
+
+.dialog-heading h2 {
+  font-size: 1.5rem;
+  letter-spacing: 0;
+}
+
+.dialog-heading p {
+  color: #5a4777;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.dialog-alert {
+  padding: 12px;
+  color: #761f1f;
+  border: 1px solid #e5a2a2;
+  border-radius: 8px;
+  background: #fff0f0;
+  overflow-wrap: anywhere;
+}
+
+.field-group {
+  display: grid;
+  gap: 8px;
+}
+
+.field-group label {
+  color: #392857;
+  font-weight: 700;
+}
+
+.field-group input,
+.field-group select,
+.field-group textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  color: #241a3e;
+  border: 1px solid #cdbce8;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+}
+
+.field-group textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.field-group input:focus-visible,
+.field-group select:focus-visible,
+.field-group textarea:focus-visible {
+  outline: 3px solid #8d6bff;
+  outline-offset: 3px;
+}
+
+.field-group input[aria-invalid="true"] {
+  border-color: #c14545;
+}
+
+.field-error {
+  color: #761f1f;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dialog-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 10px;
+}
+
+.dialog-actions .primary-button,
+.dialog-actions .secondary-button {
+  width: auto;
+  min-height: 44px;
+  min-width: 116px;
+  padding: 0 14px;
+}
+
+.danger-button {
+  background: #8f2424;
+}
+
+.danger-button:hover,
+.danger-button:focus-visible {
+  background: #761f1f;
+}
+
+@media (min-width: 560px) {
+  .dialog-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(144px, 0.55fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .dialog-actions {
+    display: grid;
+  }
+
+  .dialog-actions .primary-button,
+  .dialog-actions .secondary-button {
+    width: 100%;
+  }
+}
+
+[data-theme="dark"] .modal-panel {
+  color: #f7f1ff;
+  border-color: rgba(229, 216, 255, 0.18);
+  background: #241a3e;
+}
+
+[data-theme="dark"] .dialog-heading p,
+[data-theme="dark"] .field-group label {
+  color: #d7c9ef;
+}
