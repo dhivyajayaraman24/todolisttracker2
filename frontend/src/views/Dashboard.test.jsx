@@ -1,8 +1,7 @@
-import { act, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { useState } from 'react';
+import { act, fireEvent, render } from '@testing-library/react';
+import { vi } from 'vitest';
 import Dashboard from './Dashboard.jsx';
-
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const tasks = Object.freeze([
   {
@@ -57,61 +56,28 @@ const renderDashboard = ({
   initialTasks = tasks,
   onCommit = () => ({ ok: true }),
 } = {}) => {
-  const host = document.createElement('div');
-  document.body.append(host);
-  const root = createRoot(host);
-
-  act(() => {
-    root.render(<DashboardHarness initialTasks={initialTasks} onCommit={onCommit} />);
-  });
+  const { container, unmount } = render(
+    <DashboardHarness initialTasks={initialTasks} onCommit={onCommit} />,
+  );
 
   return {
-    host,
-    root,
+    host: container,
+    root: { unmount },
   };
 };
 
-const unmountDashboard = (root, host) => {
-  act(() => {
-    root.unmount();
-  });
-  host.remove();
-};
+const unmountDashboard = (root) => root.unmount();
 
 const setInputValue = (input, value) => {
-  const valueSetter = Object.getOwnPropertyDescriptor(
-    window.HTMLInputElement.prototype,
-    'value',
-  ).set;
-
-  act(() => {
-    valueSetter.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  fireEvent.input(input, { target: { value } });
 };
 
 const setTextareaValue = (textarea, value) => {
-  const valueSetter = Object.getOwnPropertyDescriptor(
-    window.HTMLTextAreaElement.prototype,
-    'value',
-  ).set;
-
-  act(() => {
-    valueSetter.call(textarea, value);
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  fireEvent.input(textarea, { target: { value } });
 };
 
 const setSelectValue = (select, value) => {
-  const valueSetter = Object.getOwnPropertyDescriptor(
-    window.HTMLSelectElement.prototype,
-    'value',
-  ).set;
-
-  act(() => {
-    valueSetter.call(select, value);
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  fireEvent.change(select, { target: { value } });
 };
 
 const clickButtonByName = (container, label) => {
@@ -120,9 +86,7 @@ const clickButtonByName = (container, label) => {
     || candidate.textContent.includes(label)
   ));
 
-  act(() => {
-    button.click();
-  });
+  fireEvent.click(button);
 
   return button;
 };
@@ -142,13 +106,13 @@ const normalizedText = (host) => host.textContent.replace(/\s+/g, ' ');
 const getOverdueChips = (host) => host.querySelectorAll('.overdue-chip');
 
 beforeEach(() => {
-  jest.useFakeTimers();
-  jest.setSystemTime(new Date(2026, 11, 18, 12));
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 18, 12));
   document.body.innerHTML = '';
 });
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 test('dashboard details, composed search filters and empty states use committed summary counts', () => {
@@ -201,7 +165,7 @@ test('dashboard details, composed search filters and empty states use committed 
 test('status toggles wait for persistence and local day changes reclassify overdue tasks', () => {
   // run_id: 02bda42dcb974913bfd13a90ffbe96bb; task_id: TASK-004; AC-008.
   // Verifies successful and rejected status writes plus date-only overdue derivation.
-  const onCommit = jest.fn((nextTasks) => ({
+  const onCommit = vi.fn((nextTasks) => ({
     ok: true,
     tasks: nextTasks,
   }));
@@ -219,7 +183,7 @@ test('status toggles wait for persistence and local day changes reclassify overd
 
   expect(getSummaryValue(host, 'Overdue tasks')).toBe('0');
 
-  jest.setSystemTime(new Date(2026, 11, 19, 9));
+  vi.setSystemTime(new Date(2026, 11, 19, 9));
   act(() => {
     globalThis.dispatchEvent(new Event('focus'));
   });
@@ -238,7 +202,7 @@ test('status toggles wait for persistence and local day changes reclassify overd
 
   unmountDashboard(root, host);
 
-  const rejectedCommit = jest.fn(() => ({
+  const rejectedCommit = vi.fn(() => ({
     ok: false,
     error: { message: 'Storage failed.' },
   }));
@@ -271,7 +235,7 @@ test('status toggles wait for persistence and local day changes reclassify overd
 test('task editor validates fields, applies add defaults and edits one stable record', () => {
   // run_id: 02bda42dcb974913bfd13a90ffbe96bb; task_id: TASK-005; AC-009.
   // Verifies title-only add defaults, invalid title/date blocking, and one-record edits.
-  const onCommit = jest.fn((nextTasks) => ({
+  const onCommit = vi.fn((nextTasks) => ({
     ok: true,
     tasks: nextTasks,
   }));
@@ -364,7 +328,7 @@ test('task editor validates fields, applies add defaults and edits one stable re
 test('named delete confirms selected ID only and rejected writes stay in the modal', () => {
   // run_id: 02bda42dcb974913bfd13a90ffbe96bb; task_id: TASK-005; AC-010.
   // Verifies named delete cancel, selected-record commit, and rejected-write handling.
-  const onCommit = jest.fn((nextTasks) => ({
+  const onCommit = vi.fn((nextTasks) => ({
     ok: true,
     tasks: nextTasks,
   }));
@@ -405,7 +369,7 @@ test('named delete confirms selected ID only and rejected writes stay in the mod
 
   unmountDashboard(root, host);
 
-  const rejectedCommit = jest.fn(() => ({
+  const rejectedCommit = vi.fn(() => ({
     ok: false,
     error: { message: 'Storage failed.' },
   }));

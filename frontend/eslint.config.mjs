@@ -35,7 +35,7 @@ export default [
       },
       globals: {
         ...globals.browser,
-        ...globals.jest,
+        ...globals.vitest,
         ...globals.node,
       },
     },
