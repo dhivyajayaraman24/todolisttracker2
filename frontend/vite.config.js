@@ -10,4 +10,15 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
   },
+  preview: {
+    host: '127.0.0.1',
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './src/test/setup.js',
+    coverage: {
+      reporter: ['json-summary'],
+    },
+  },
 });

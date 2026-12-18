@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
   TASKS_STORAGE_KEY,
   SESSION_STORAGE_KEY,
@@ -13,11 +14,11 @@ const createStorage = (initialValues = {}) => {
   const values = new Map(Object.entries(initialValues));
 
   return {
-    getItem: jest.fn((key) => (values.has(key) ? values.get(key) : null)),
-    removeItem: jest.fn((key) => {
+    getItem: vi.fn((key) => (values.has(key) ? values.get(key) : null)),
+    removeItem: vi.fn((key) => {
       values.delete(key);
     }),
-    setItem: jest.fn((key, value) => {
+    setItem: vi.fn((key, value) => {
       values.set(key, value);
     }),
     values,
@@ -86,7 +87,7 @@ test('invalid or unreadable task documents are not treated as missing', () => {
   expect(corruptStorage.values.get(TASKS_STORAGE_KEY)).toBe('{not-json');
 
   const unreadableStorage = {
-    getItem: jest.fn(() => {
+    getItem: vi.fn(() => {
       throw new Error('blocked');
     }),
   };
@@ -135,7 +136,7 @@ test('storage commits and failures return distinguishable outcomes', () => {
   expect(JSON.parse(writableStorage.values.get(TASKS_STORAGE_KEY))).toEqual([task]);
 
   const failingStorage = {
-    setItem: jest.fn(() => {
+    setItem: vi.fn(() => {
       throw new Error('quota');
     }),
   };
@@ -230,7 +231,7 @@ test('session storage failures are typed for reads, writes and clears', () => {
   });
 
   const throwingRemoveStorage = {
-    removeItem: jest.fn(() => {
+    removeItem: vi.fn(() => {
       throw new Error('blocked');
     }),
   };
@@ -241,5 +242,114 @@ test('session storage failures are typed for reads, writes and clears', () => {
     error: {
       code: 'storage-remove-failed',
     },
+  });
+});
+
+test('explicit empty arrays persist and corrupt documents are never overwritten', () => {
+  // run_id: 02bda42dcb974913bfd13a90ffbe96bb; task_id: TASK-006; AC-011.
+  // Verifies [] is committed data and malformed/wrong-shape/duplicate-ID data is preserved.
+  const emptyStorage = createStorage({
+    [TASKS_STORAGE_KEY]: '[]',
+  });
+  const malformedStorage = createStorage({
+    [TASKS_STORAGE_KEY]: '{broken',
+  });
+  const wrongShapeStorage = createStorage({
+    [TASKS_STORAGE_KEY]: JSON.stringify({ tasks: [] }),
+  });
+  const duplicateIdTask = {
+    id: 'duplicate',
+    title: 'Duplicate',
+    description: '',
+    due: '',
+    priority: 'Medium',
+    status: 'Pending',
+  };
+  const duplicateStorage = createStorage({
+    [TASKS_STORAGE_KEY]: JSON.stringify([duplicateIdTask, duplicateIdTask]),
+  });
+
+  expect(initializeTasksAfterValidSignIn('2026-12-18', emptyStorage)).toEqual({
+    ok: true,
+    status: 'existing',
+    tasks: [],
+  });
+  expect(emptyStorage.values.get(TASKS_STORAGE_KEY)).toBe('[]');
+  expect(malformedStorage.values.get(TASKS_STORAGE_KEY)).toBe('{broken');
+
+  expect(initializeTasksAfterValidSignIn('2026-12-18', malformedStorage)).toMatchObject({
+    ok: false,
+    status: 'corrupt',
+    error: { code: 'invalid-json' },
+  });
+  expect(initializeTasksAfterValidSignIn('2026-12-18', wrongShapeStorage)).toMatchObject({
+    ok: false,
+    status: 'corrupt',
+    error: { code: 'invalid-document-shape' },
+  });
+  expect(initializeTasksAfterValidSignIn('2026-12-18', duplicateStorage)).toMatchObject({
+    ok: false,
+    status: 'corrupt',
+    error: { code: 'duplicate-id' },
+  });
+  expect(wrongShapeStorage.values.get(TASKS_STORAGE_KEY)).toBe(JSON.stringify({ tasks: [] }));
+  expect(duplicateStorage.values.get(TASKS_STORAGE_KEY)).toBe(
+    JSON.stringify([duplicateIdTask, duplicateIdTask]),
+  );
+});
+
+test('browser storage access failures are explicit without fallback documents', () => {
+  // run_id: 02bda42dcb974913bfd13a90ffbe96bb; task_id: TASK-006; AC-011.
+  // Verifies unavailable reads and marker access failures do not invent in-memory state.
+  const originalLocalStorage = globalThis.localStorage;
+  const originalSessionStorage = globalThis.sessionStorage;
+
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new Error('local storage blocked');
+    },
+  });
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    get() {
+      throw new Error('session storage blocked');
+    },
+  });
+
+  expect(readTasks()).toMatchObject({
+    ok: false,
+    status: 'failed',
+    error: { code: 'storage-unavailable' },
+  });
+  expect(initializeTasksAfterValidSignIn('2026-12-18')).toMatchObject({
+    ok: false,
+    status: 'failed',
+    error: { code: 'storage-unavailable' },
+  });
+  expect(readSession()).toMatchObject({
+    ok: false,
+    status: 'failed',
+    signedIn: false,
+    error: { code: 'storage-unavailable' },
+  });
+  expect(writeSession()).toMatchObject({
+    ok: false,
+    status: 'failed',
+    error: { code: 'storage-unavailable' },
+  });
+  expect(clearSession()).toMatchObject({
+    ok: false,
+    status: 'failed',
+    error: { code: 'storage-unavailable' },
+  });
+
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: originalLocalStorage,
+  });
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true,
+    value: originalSessionStorage,
   });
 });
