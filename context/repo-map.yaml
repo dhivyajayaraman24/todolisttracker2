@@ -1,0 +1,75 @@
+schema_version: repo-map.v1
+commit: d192d8f                      # repo commit this map describes; a mismatch flags a stale map
+
+protected:                           # paths the coding agent must not edit
+  - .codex/
+  - docs/prd.md
+  - docs/ard.md
+
+layers:
+  backend:
+    backend/api/__init__.py: "FastAPI package marker for the local preview host."
+    backend/api/main.py: "FastAPI preview host; create_app() registers /health, /api/health, React shell fallback, and safe /assets static serving with rebuild guidance."
+
+  frontend:
+    frontend/index.html: "Vite HTML shell; provides the root mount element and loads src/main.jsx."
+    frontend/src/App.jsx: "Top-level React workflow; validates public demo sign-in, restores/clears session state, persists task commits, toggles theme, guards hash routes, and renders Login or Dashboard."
+    frontend/src/components/AppHeader.jsx: "Application header; renders skip link, brand, dashboard link, theme toggle, and sign-out action."
+    frontend/src/components/DeleteDialog.jsx: "Portal delete confirmation dialog; traps focus, handles Escape/cancel/confirm, and surfaces blocked-write errors."
+    frontend/src/components/Icon.jsx: "Shared inline SVG icon component; exposes brand, moon, sun, and sign-out icons."
+    frontend/src/components/TaskBoard.jsx: "Task list surface; owns title search and status filter state, renders empty/no-match states, and maps filtered tasks to TaskRow."
+    frontend/src/components/TaskDialog.jsx: "Portal add/edit task form; manages draft fields, title/date validation, focus trapping, submission errors, and write-block state."
+    frontend/src/components/TaskRow.jsx: "Single task row; formats due dates, shows status/priority/overdue chips, and exposes status toggle, edit, and delete controls."
+    frontend/src/components/TaskSummary.jsx: "Dashboard summary component; computes full-list totals with summarizeTasks() and renders total, pending, completed, and overdue cards."
+    frontend/src/config/demo.js: "Public demo configuration; defines demo credentials, sample task definitions, and createDemoTasks(today)."
+    frontend/src/domain/localDay.js: "Local calendar helpers; validates YYYY-MM-DD dates, parses date parts, derives today, and offsets local days safely."
+    frontend/src/domain/tasks.js: "Task domain rules; validates stored task records/lists, creates IDs, creates/edits/deletes tasks, toggles status, filters tasks, and summarizes overdue counts."
+    frontend/src/main.jsx: "React bootstrap; mounts App inside StrictMode and imports global base styles."
+    frontend/src/storage/browserStorage.js: "Browser storage adapter; reads/writes localStorage task documents, initializes samples only when missing, and manages the sessionStorage sign-in marker."
+    frontend/src/styles/base.css: "Global and login/header styling; defines theme colors, layout primitives, buttons, focus states, alerts, and responsive login card rules."
+    frontend/src/styles/dashboard.css: "Dashboard styling; defines summary cards, task board controls, rows, chips, empty states, responsive task layout, and dark-theme variants."
+    frontend/src/styles/dialogs.css: "Modal styling; defines dialog backdrop, panels, form fields, actions, validation alerts, responsive dialog grid, and dark-theme variants."
+    frontend/src/views/Dashboard.jsx: "Dashboard view; orchestrates add/edit/delete/status mutations, local-day refresh, persistence failure blocking, modal focus restore, summary, and task board."
+    frontend/src/views/Login.jsx: "Login view; displays public demo credentials, validates form submission through onSignIn, shows inline errors, and focuses invalid fields."
+
+  tests:
+    backend/tests/conftest.py: "pytest setup; inserts backend/ on sys.path so tests can import api.main."
+    backend/tests/test_host.py: "FastAPI host tests; cover health routes, static shell and asset MIME types, missing assets/API 404s, and missing-build guidance."
+    backend/tests/test_preview_contract.py: "Preview contract tests; verify buildiq.preview.json, health JSON, built shell/asset serving, missing assets, and missing-build behavior."
+    e2e/features/feat-001-demo-to-do-list-tracker.feature: "Gherkin acceptance scenarios for FEAT-001; covers demo sign-in, persistence, CRUD, filters, summary, storage faults, and preview host checks."
+    e2e/fixtures/feat-001-demo-to-do-list-tracker.seed.json: "Playwright seed data; defines fixed local days, public credentials, invalid inputs, task records, and FAC scenario task mappings."
+    e2e/support/storage.ts: "Playwright storage helpers; loads seed data, freezes local day, seeds or faults Web Storage, signs in, opens app states, and reads stored tasks."
+    e2e/support/ui.ts: "Playwright UI helpers; locates task rows, asserts details/summary, and performs add, edit, delete, toggle, filter, and search actions."
+    e2e/tests/feat-001/fac-001.spec.ts: "Playwright FAC-001 test; verifies displayed demo credentials, bad credential errors, hidden task data, and successful dashboard entry."
+    e2e/tests/feat-001/fac-002.spec.ts: "Playwright FAC-002 tests; verify refresh survival, fresh-tab sign-in requirement, sign-out, Back navigation, and direct dashboard guarding."
+    e2e/tests/feat-001/fac-003.spec.ts: "Playwright FAC-003 tests; verify first-run sample seeding, persisted add/edit/status/delete changes, restart behavior, and intentionally empty saved lists."
+    e2e/tests/feat-001/fac-004.spec.ts: "Playwright FAC-004 tests; verify title-only defaults, title/date validation, edit form values, clearing optional fields, and no duplicate edits."
+    e2e/tests/feat-001/fac-005.spec.ts: "Playwright FAC-005 tests; verify named delete confirmation, cancel behavior, selected-task deletion, and updated summary counts."
+    e2e/tests/feat-001/fac-006.spec.ts: "Playwright FAC-006 tests; verify full task details, overdue indicators, status toggling, and empty-board messaging."
+    e2e/tests/feat-001/fac-007.spec.ts: "Playwright FAC-007 tests; verify status filters, case-insensitive title search within filters, description exclusion, no-match state, and clear search."
+    e2e/tests/feat-001/fac-008.spec.ts: "Playwright FAC-008 tests; verify summary counts, overdue rules, status-driven summary changes, filter-independent totals, and next-local-day behavior."
+    e2e/tests/feat-001/fac-009.spec.ts: "Playwright FAC-009 tests; verify unreadable storage errors, corrupt document preservation, rejected write handling, mutation blocking, and recovery."
+    e2e/tests/feat-001/fac-010.spec.ts: "Playwright FAC-010 tests; verify built shell and assets load, missing assets return 404, and health endpoints return JSON status ok."
+    frontend/src/App.test.jsx: "Vitest integration tests for App; cover credential validation, sample initialization, session guarding, unreadable data handling, and rejected write recovery."
+    frontend/src/domain/localDay.test.js: "Vitest tests for localDay helpers; cover calendar validation, parsing, today derivation, day offsets, invalid offsets, and out-of-range dates."
+    frontend/src/domain/tasks.test.js: "Vitest tests for task domain rules; cover normalization, validation failures, immutable operations, ID generation, filters, due dates, status transitions, and summaries."
+    frontend/src/storage/browserStorage.test.js: "Vitest tests for browserStorage; cover sample initialization, corrupt/unreadable task documents, save outcomes, session marker handling, and storage access failures."
+    frontend/src/test/setup.js: "Vitest setup; imports jest-dom matchers and enables the React act environment flag."
+    frontend/src/views/Dashboard.test.jsx: "Vitest integration tests for Dashboard; cover details, search/filter empty states, summaries, status writes, local-day refresh, add/edit validation, delete confirmation, and rejected writes."
+
+  config:
+    .gitignore: "Repository ignore rules for dependencies, build output, caches, coverage, local databases, virtualenvs, environment files, and validation artifacts."
+    backend/requirements.txt: "Pinned backend runtime and test dependencies: FastAPI, uvicorn, pytest, coverage/json reporting, and httpx."
+    buildiq.preview.json: "BuildIQ preview manifest; declares backend FastAPI api.main:app with /api/health and the frontend React process."
+    e2e/.gitignore: "E2E ignore rules for Playwright reports, test results, temp files, node_modules, and local databases."
+    e2e/package.json: "Playwright package manifest; defines the npm test script and pinned @playwright/test dependency."
+    e2e/playwright.config.ts: "Playwright configuration; builds frontend, installs backend dependencies, starts uvicorn on loopback, and runs Chromium specs with traces/screenshots/video."
+    frontend/eslint.config.mjs: "ESLint flat config; applies recommended JS rules, React Hooks rules, browser/vitest/node globals, JSX variable tracking, and generated-output ignores."
+    frontend/package.json: "Frontend package manifest; defines Vite dev/build and Vitest coverage scripts plus React, Vite, ESLint, Testing Library, jsdom, and coverage dependencies."
+    frontend/vite.config.js: "Vite configuration; enables React plugin, dist output, loopback dev/preview host, jsdom Vitest setup, and JSON-summary coverage."
+
+  docs:
+    README.md: "Project runbook; documents install, build, test, local FastAPI host, health checks, storage behavior, and desktop/iOS release evidence checklists."
+    context/repo-map.yaml: "Repository map; records protected paths, source/test/config/docs layers, and one-line responsibilities for each tracked non-lock text file."
+    docs/ard.md: "Architecture Requirements Document; defines the React/FastAPI/browser-storage architecture, decisions, data flows, APIs, persistence boundaries, and verification approach."
+    docs/prd.md: "Product Requirements Document; defines the demo to-do tracker scope, goals, requirements, personas, acceptance criteria, constraints, and risks."
