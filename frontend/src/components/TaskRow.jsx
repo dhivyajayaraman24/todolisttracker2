@@ -43,7 +43,7 @@ export default function TaskRow({
   };
 
   return (
-    <article className="task-row" aria-labelledby={`${task.id}-title`}>
+    <article className="task-row" aria-labelledby={`${task.id}-title`} data-task-id={task.id}>
       <div className="task-status-cell">
         <button
           aria-label={`Mark ${task.title} as ${nextStatus}`}
@@ -82,6 +82,7 @@ export default function TaskRow({
       <div className="task-actions" aria-label={`Actions for ${task.title}`}>
         <button
           className="secondary-button compact-action"
+          data-task-action="edit"
           disabled={mutationBlocked}
           onClick={() => onEditTask(task.id)}
           type="button"
@@ -90,6 +91,7 @@ export default function TaskRow({
         </button>
         <button
           className="secondary-button compact-action danger-action"
+          data-task-action="delete"
           disabled={mutationBlocked}
           onClick={() => onDeleteTask(task.id)}
           type="button"

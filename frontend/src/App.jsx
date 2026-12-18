@@ -53,12 +53,39 @@ export default function App() {
   const [theme, setTheme] = useState('light');
   const loginHeadingRef = useRef(null);
   const dashboardHeadingRef = useRef(null);
+  const headerRegionRef = useRef(null);
+  const mainRegionRef = useRef(null);
   const signOutHiddenRef = useRef(false);
+  const [modalBackgroundInert, setModalBackgroundInert] = useState(false);
 
   useEffect(() => {
     const focusTarget = signedIn ? dashboardHeadingRef.current : loginHeadingRef.current;
     focusTarget?.focus();
   }, [signedIn]);
+
+  useEffect(() => {
+    const backgroundRegions = [
+      headerRegionRef.current,
+      mainRegionRef.current,
+    ].filter(Boolean);
+
+    backgroundRegions.forEach((region) => {
+      region.inert = modalBackgroundInert;
+
+      if (modalBackgroundInert) {
+        region.setAttribute('aria-hidden', 'true');
+      } else {
+        region.removeAttribute('aria-hidden');
+      }
+    });
+
+    return () => {
+      backgroundRegions.forEach((region) => {
+        region.inert = false;
+        region.removeAttribute('aria-hidden');
+      });
+    };
+  }, [modalBackgroundInert]);
 
   useEffect(() => {
     const restoreSession = () => {
@@ -217,6 +244,7 @@ export default function App() {
     signOutHiddenRef.current = true;
     const clearResult = clearSession();
 
+    setModalBackgroundInert(false);
     setSignedIn(false);
     setTasks(null);
     moveHash(LOGIN_HASH);
@@ -240,18 +268,21 @@ export default function App() {
 
   return (
     <div className="app-shell" data-theme={theme}>
-      <AppHeader
-        isSignedIn={signedIn}
-        onSignOut={handleSignOut}
-        onToggleTheme={toggleTheme}
-        theme={theme}
-      />
-      <main id="main" className="app-main" tabIndex={-1}>
+      <div ref={headerRegionRef}>
+        <AppHeader
+          isSignedIn={signedIn}
+          onSignOut={handleSignOut}
+          onToggleTheme={toggleTheme}
+          theme={theme}
+        />
+      </div>
+      <main id="main" className="app-main" ref={mainRegionRef} tabIndex={-1}>
         {view === 'dashboard' ? (
           <Dashboard
             headingRef={dashboardHeadingRef}
             notice={notice}
             onCommit={handleCommit}
+            onDialogStateChange={setModalBackgroundInert}
             tasks={tasks}
           />
         ) : (

@@ -90,6 +90,18 @@ const setInputValue = (input, value) => {
   });
 };
 
+const setTextareaValue = (textarea, value) => {
+  const valueSetter = Object.getOwnPropertyDescriptor(
+    window.HTMLTextAreaElement.prototype,
+    'value',
+  ).set;
+
+  act(() => {
+    valueSetter.call(textarea, value);
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
+
 const setSelectValue = (select, value) => {
   const valueSetter = Object.getOwnPropertyDescriptor(
     window.HTMLSelectElement.prototype,
@@ -102,8 +114,8 @@ const setSelectValue = (select, value) => {
   });
 };
 
-const clickButtonByName = (host, label) => {
-  const button = Array.from(host.querySelectorAll('button')).find((candidate) => (
+const clickButtonByName = (container, label) => {
+  const button = Array.from(container.querySelectorAll('button')).find((candidate) => (
     candidate.getAttribute('aria-label') === label
     || candidate.textContent.includes(label)
   ));
@@ -115,6 +127,8 @@ const clickButtonByName = (host, label) => {
   return button;
 };
 
+const getDialog = () => document.body.querySelector('[role="dialog"]');
+
 const getSummaryValue = (host, label) => {
   const card = Array.from(host.querySelectorAll('.summary-card')).find((candidate) => (
     candidate.textContent.includes(label)
@@ -124,6 +138,8 @@ const getSummaryValue = (host, label) => {
 };
 
 const normalizedText = (host) => host.textContent.replace(/\s+/g, ' ');
+
+const getOverdueChips = (host) => host.querySelectorAll('.overdue-chip');
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -218,7 +234,7 @@ test('status toggles wait for persistence and local day changes reclassify overd
   expect(host.textContent).toContain('Due today is now Completed.');
   expect(getSummaryValue(host, 'Pending tasks')).toBe('0');
   expect(getSummaryValue(host, 'Completed tasks')).toBe('1');
-  expect(host.textContent).not.toContain('Overdue');
+  expect(getOverdueChips(host)).toHaveLength(0);
 
   unmountDashboard(root, host);
 
@@ -248,6 +264,160 @@ test('status toggles wait for persistence and local day changes reclassify overd
   expect(rejectedDashboard.host.querySelector('input[type="search"]').disabled).toBe(false);
   expect(rejectedDashboard.host.querySelector('.status-toggle').disabled).toBe(true);
   expect(rejectedDashboard.host.querySelector('.dashboard-add-button').disabled).toBe(true);
+
+  unmountDashboard(rejectedDashboard.root, rejectedDashboard.host);
+});
+
+test('task editor validates fields, applies add defaults and edits one stable record', () => {
+  // run_id: 02bda42dcb974913bfd13a90ffbe96bb; task_id: TASK-005; AC-009.
+  // Verifies title-only add defaults, invalid title/date blocking, and one-record edits.
+  const onCommit = jest.fn((nextTasks) => ({
+    ok: true,
+    tasks: nextTasks,
+  }));
+  const { host, root } = renderDashboard({ onCommit });
+
+  clickButtonByName(host, 'Add task');
+  expect(getDialog().textContent).toContain('Add task');
+  expect(document.activeElement).toBe(document.body.querySelector('#task-dialog-title'));
+  expect(document.body.querySelector('#task-dialog-priority').value).toBe('Medium');
+
+  clickButtonByName(getDialog(), 'Add task');
+
+  expect(onCommit).not.toHaveBeenCalled();
+  expect(getDialog().textContent).toContain('Enter a task title.');
+  expect(document.activeElement).toBe(document.body.querySelector('#task-dialog-title'));
+
+  setInputValue(document.body.querySelector('#task-dialog-title'), 'Plan launch');
+  Object.defineProperty(document.body.querySelector('#task-dialog-due'), 'validity', {
+    configurable: true,
+    value: {
+      badInput: true,
+      rangeOverflow: false,
+      rangeUnderflow: false,
+      stepMismatch: false,
+      typeMismatch: false,
+    },
+  });
+
+  clickButtonByName(getDialog(), 'Add task');
+
+  expect(onCommit).not.toHaveBeenCalled();
+  expect(getDialog().textContent).toContain('Enter a real date');
+  expect(document.activeElement).toBe(document.body.querySelector('#task-dialog-due'));
+
+  Object.defineProperty(document.body.querySelector('#task-dialog-due'), 'validity', {
+    configurable: true,
+    value: {
+      badInput: false,
+      rangeOverflow: false,
+      rangeUnderflow: false,
+      stepMismatch: false,
+      typeMismatch: false,
+    },
+  });
+
+  clickButtonByName(getDialog(), 'Add task');
+
+  expect(onCommit).toHaveBeenCalledTimes(1);
+  expect(onCommit.mock.calls[0][0][0]).toMatchObject({
+    title: 'Plan launch',
+    description: '',
+    due: '',
+    priority: 'Medium',
+    status: 'Pending',
+  });
+  expect(host.textContent).toContain('Plan launch added.');
+
+  clickButtonByName(host, 'Edit Write report');
+
+  expect(document.body.querySelector('#task-dialog-title').value).toBe('Write report');
+  expect(document.body.querySelector('#task-dialog-description').value).toBe(
+    'Draft the weekly summary',
+  );
+  expect(document.body.querySelector('#task-dialog-due').value).toBe('2026-12-17');
+  expect(document.body.querySelector('#task-dialog-priority').value).toBe('High');
+
+  setInputValue(document.body.querySelector('#task-dialog-title'), 'Write final report');
+  setTextareaValue(document.body.querySelector('#task-dialog-description'), '');
+  setInputValue(document.body.querySelector('#task-dialog-due'), '');
+  setSelectValue(document.body.querySelector('#task-dialog-priority'), 'Low');
+  clickButtonByName(getDialog(), 'Save changes');
+
+  const editedTasks = onCommit.mock.calls[1][0];
+  expect(onCommit).toHaveBeenCalledTimes(2);
+  expect(editedTasks).toHaveLength(4);
+  expect(editedTasks.find((task) => task.id === 'task-report')).toEqual({
+    id: 'task-report',
+    title: 'Write final report',
+    description: '',
+    due: '',
+    priority: 'Low',
+    status: 'Pending',
+  });
+  expect(editedTasks.find((task) => task.id === 'task-invoice').title).toBe('Send invoice');
+  expect(host.textContent).toContain('Write final report updated.');
+
+  unmountDashboard(root, host);
+});
+
+test('named delete confirms selected ID only and rejected writes stay in the modal', () => {
+  // run_id: 02bda42dcb974913bfd13a90ffbe96bb; task_id: TASK-005; AC-010.
+  // Verifies named delete cancel, selected-record commit, and rejected-write handling.
+  const onCommit = jest.fn((nextTasks) => ({
+    ok: true,
+    tasks: nextTasks,
+  }));
+  const { host, root } = renderDashboard({ onCommit });
+
+  clickButtonByName(host, 'Delete Send invoice');
+
+  expect(getDialog().textContent).toContain('Delete "Send invoice"?');
+  expect(document.activeElement).toBe(
+    Array.from(document.body.querySelectorAll('button')).find((button) => (
+      button.textContent.includes('Cancel')
+    )),
+  );
+
+  clickButtonByName(getDialog(), 'Cancel');
+
+  expect(onCommit).not.toHaveBeenCalled();
+  expect(host.textContent).toContain('Send invoice');
+
+  clickButtonByName(host, 'Delete Send invoice');
+  act(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
+  });
+
+  expect(onCommit).not.toHaveBeenCalled();
+  expect(host.textContent).toContain('Send invoice');
+
+  clickButtonByName(host, 'Delete Send invoice');
+  clickButtonByName(getDialog(), 'Delete task');
+
+  expect(onCommit).toHaveBeenCalledTimes(1);
+  expect(onCommit.mock.calls[0][0].map((task) => task.id)).toEqual([
+    'task-report',
+    'task-archive',
+  ]);
+  expect(host.textContent).toContain('Send invoice deleted.');
+  expect(host.querySelector('[data-task-id="task-invoice"]')).toBeNull();
+
+  unmountDashboard(root, host);
+
+  const rejectedCommit = jest.fn(() => ({
+    ok: false,
+    error: { message: 'Storage failed.' },
+  }));
+  const rejectedDashboard = renderDashboard({ onCommit: rejectedCommit });
+
+  clickButtonByName(rejectedDashboard.host, 'Delete Write report');
+  clickButtonByName(getDialog(), 'Delete task');
+
+  expect(rejectedCommit).toHaveBeenCalledTimes(1);
+  expect(getDialog().textContent).toContain('Task changes were not saved.');
+  expect(rejectedDashboard.host.textContent).toContain('Write report');
+  expect(rejectedDashboard.host.textContent).not.toContain('Write report deleted.');
 
   unmountDashboard(rejectedDashboard.root, rejectedDashboard.host);
 });
